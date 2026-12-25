@@ -4,7 +4,7 @@ A decentralized exchange (AMM) on **Solana devnet**. Swap tokens, create liquidi
 
 This repo is the web frontend. The smart contract lives here: **[EnSwapp smart contract](https://github.com/Saiyan619/REPLACE-WITH-CONTRACT-REPO)**
 
-![Swap page](docs/screenshots/swap.png)
+![EnSwapp](public/og-image.png)
 
 ## What it can do
 
@@ -28,11 +28,11 @@ Liquidity providers receive LP tokens for their share of the pool. The first dep
 
 ## Screenshots
 
-| Explore | Pool |
+| Swap | Explore |
 | --- | --- |
-| ![Explore](docs/screenshots/explore.png) | ![Pool details](docs/screenshots/pool-details.png) |
-| **Add liquidity** | **Your positions** |
-| ![Add liquidity](docs/screenshots/add-liquidity.png) | ![Positions](docs/screenshots/positions.png) |
+| ![Swap](docs/screenshots/swap.png) | ![Explore](docs/screenshots/explore.png) |
+| **Pool** | **Add liquidity** |
+| ![Pool details](docs/screenshots/pool-details.png) | ![Add liquidity](docs/screenshots/add-liquidity.png) |
 
 ## Tech stack
 
