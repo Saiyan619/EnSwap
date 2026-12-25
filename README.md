@@ -2,9 +2,10 @@
 
 A decentralized exchange (AMM) on **Solana devnet**. Swap tokens, create liquidity pools, and earn fees by providing liquidity, all directly against an on-chain Anchor program.
 
-This repo is the web frontend. The smart contract lives here: **[EnSwapp smart contract](https://github.com/Saiyan619/REPLACE-WITH-CONTRACT-REPO)**
+This repo is the web frontend. The smart contract lives here: **[EnSwapp smart contract](https://github.com/Saiyan619/enswap-amm)**
 
-![Swap page](docs/screenshots/swap.png)
+<img width="1920" height="1501" alt="image" src="https://github.com/user-attachments/assets/aacb10dd-6e9e-4f0d-999b-560922a38206" />
+
 
 ## What it can do
 
@@ -27,12 +28,10 @@ amount_out          = reserve_out × amount_in_after_fee / (reserve_in + amount_
 Liquidity providers receive LP tokens for their share of the pool. The first deposit mints `√(a × b)` LP tokens, with 1000 units permanently locked. Swap fees stay in the reserves, so the value behind each LP token grows over time.
 
 ## Screenshots
-
-| Explore | Pool |
-| --- | --- |
-| ![Explore](docs/screenshots/explore.png) | ![Pool details](docs/screenshots/pool-details.png) |
-| **Add liquidity** | **Your positions** |
-| ![Add liquidity](docs/screenshots/add-liquidity.png) | ![Positions](docs/screenshots/positions.png) |
+<img width="1920" height="1278" alt="image" src="https://github.com/user-attachments/assets/5feb9804-5d6c-4a64-80be-4ea830fb3c50" />
+<img width="1920" height="2622" alt="image" src="https://github.com/user-attachments/assets/7db3e807-d758-4f75-9b40-1538fb8e94dc" />
+<img width="1920" height="1762" alt="image" src="https://github.com/user-attachments/assets/76a4b7ac-79ac-4976-b011-98522931fc86" />
+<img width="1920" height="1554" alt="image" src="https://github.com/user-attachments/assets/5c703bd9-a7f0-4a97-ae8a-6e72cd04313f" />
 
 ## Tech stack
 
