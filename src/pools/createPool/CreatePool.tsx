@@ -1,14 +1,18 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft, ChevronDown, Info, AlertCircle } from "lucide-react";
+import { ChevronDown, AlertTriangle, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import BackgroundGlow from "@/global/BackgroundGlow";
 import Navbar from "@/global/Navbar";
+import Footer from "@/global/Footer";
+import { InfoHint, PageHeader, StatRow, TokenLogo } from "@/global/brutal";
+import { cn } from "@/lib/utils";
 import { TokenSelectModal } from "@/swap/components/TokenSelectModal";
 import { Token } from "@/lib/data";
 import { useInitializePool } from "@/program-hooks/initializePool";
 import { Spinner } from "@/components/ui/spinner";
-import { useAllTokens } from "@/program-hooks/allToken";
+import { useAllTokens, useFindDirectPool } from "@/program-hooks/allToken";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 
 const feeTiers = [
   { value: 0.01, label: "0.01%", description: "Best for stable pairs" },
@@ -25,6 +29,13 @@ export default function CreatePoolPage() {
   const [selectedFee, setSelectedFee] = useState(0.3);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectingFor, setSelectingFor] = useState<0 | 1>(0);
+  const { connected } = useWallet();
+  const { setVisible: openWalletModal } = useWalletModal();
+  // Matches the pair in either order (A/B or B/A).
+  const { pool: existingPool } = useFindDirectPool(
+    token0?.mint ?? null,
+    token1?.mint ?? null
+  );
 
   const openTokenModal = (position: 0 | 1) => {
     setSelectingFor(position);
@@ -33,12 +44,12 @@ export default function CreatePoolPage() {
 
   const handleTokenSelect = (token: Token) => {
     if (selectingFor === 0) {
-      if (token.symbol === token1?.symbol) {
+      if (token1 && token.mint.equals(token1.mint)) {
         setToken1(token0);
       }
       setToken0(token);
     } else {
-      if (token.symbol === token0?.symbol) {
+      if (token0 && token.mint.equals(token0.mint)) {
         setToken0(token1);
       }
       setToken1(token);
@@ -46,151 +57,178 @@ export default function CreatePoolPage() {
     setModalOpen(false);
   };
 
-  const isComplete = token0 && token1;
+  const isComplete = !!token0 && !!token1 && !existingPool;
 
   const handleInitializePool = () => {
-    if (!token0?.mint || !token1?.mint) {
-      throw new Error("token is not available!");
-    }
+    if (!token0 || !token1 || existingPool) return;
     const proposedPool = {
-      mintAddA: token0?.mint.toString(),
-      mintAddB: token1?.mint.toString(),
+      mintAddA: token0.mint.toString(),
+      mintAddB: token1.mint.toString(),
       fee: selectedFee,
     };
 
     initializeNewPool(proposedPool);
   };
 
+  const tokenSlot = (token: Token | null, position: 0 | 1) => (
+    <button
+      type="button"
+      onClick={() => openTokenModal(position)}
+      className={cn(
+        "flex min-w-0 flex-1 items-center justify-between gap-2 border-2 bg-background p-4 text-left transition-colors hover:border-primary",
+        token ? "border-border" : "border-dashed border-border"
+      )}
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        {token ? (
+          <>
+            <TokenLogo src={token.logoURI} symbol={token.symbol} size={32} />
+            <span className="truncate text-lg font-bold text-foreground">
+              {token.symbol}
+            </span>
+          </>
+        ) : (
+          <span className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            Token {position === 0 ? "A" : "B"}
+          </span>
+        )}
+      </div>
+      <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground" />
+    </button>
+  );
+
   return (
-    <main className="relative min-h-screen">
+    <main className="relative flex min-h-screen flex-col">
       <BackgroundGlow />
       <Navbar />
 
-      <div className="max-w-xl mx-auto px-4 py-8">
-        {/* Back button and title */}
-        <div className="flex items-center gap-4 mb-6">
-          <Link
-            to="/pool"
-            className="p-2 rounded-xl hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <h1 className="text-2xl font-bold text-foreground">
-            Initialize New Pool
-          </h1>
-        </div>
-
-        {/* Info banner */}
-        <div className="glass-light rounded-xl p-4 mb-6 flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-          <div>
-            <p className="text-sm text-foreground font-medium mb-1">
-              Creating a new pool
-            </p>
-            <p className="text-sm text-muted-foreground">
-              This pool does not exist yet. You will be the first liquidity
-              provider and will set the starting price.
-            </p>
-          </div>
-        </div>
+      <div className="mx-auto w-full max-w-xl flex-1 px-4 py-10">
+        <PageHeader
+          backTo="/pool"
+          backLabel="Pools"
+          eyebrow="New pool"
+          title="Initialize pool"
+          description="This pool does not exist yet. You will be the first liquidity provider and will set the starting price."
+        />
 
         {/* Main card */}
-        <div className="glass rounded-3xl p-6 space-y-6">
-          {/* Select tokens */}
-          <div>
-            <label className="text-sm text-muted-foreground mb-3 block">
-              Select pair
-            </label>
-            <div className="flex gap-3">
-              <button
-                onClick={() => openTokenModal(0)}
-                className="flex-1 glass-light rounded-2xl p-4 flex items-center justify-between hover:border-primary/30 transition-colors"
-              >
-                {token0 ? (
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs">
-                      <img className="w-8" src={token0.logoURI} alt="icon" />
-                    </span>
-                    <span className="font-semibold text-foreground">
-                      {token0.symbol}
-                    </span>
-                  </div>
-                ) : (
-                  <span className="text-muted-foreground">Select token</span>
-                )}
-                <ChevronDown className="w-5 h-5 text-muted-foreground" />
-              </button>
-
-              <button
-                onClick={() => openTokenModal(1)}
-                className="flex-1 glass-light rounded-2xl p-4 flex items-center justify-between hover:border-primary/30 transition-colors"
-              >
-                {token1 ? (
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs">
-                      <img className="w-8" src={token1.logoURI} alt="icon" />
-                    </span>
-                    <span className="font-semibold text-foreground">
-                      {token1.symbol}
-                    </span>
-                  </div>
-                ) : (
-                  <span className="text-muted-foreground">Select token</span>
-                )}
-                <ChevronDown className="w-5 h-5 text-muted-foreground" />
-              </button>
+        <div className="panel-accent">
+          {/* Step 1: pair */}
+          <section className="border-b-2 border-border p-6">
+            <p className="eyebrow mb-4 flex items-center gap-2">
+              <span className="text-primary">01</span> Select pair
+            </p>
+            <div className="flex items-stretch gap-2">
+              {tokenSlot(token0, 0)}
+              <span className="flex w-8 shrink-0 items-center justify-center text-muted-foreground">
+                <Plus className="h-4 w-4" />
+              </span>
+              {tokenSlot(token1, 1)}
             </div>
-          </div>
+          </section>
 
-          {/* Fee tier */}
-          <div>
-            <label className="text-sm text-muted-foreground mb-3 flex items-center gap-2">
-              Fee tier
-              <Info className="w-4 h-4" />
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              {feeTiers.map((tier) => (
-                <button
-                  key={tier.value}
-                  onClick={() => setSelectedFee(tier.value)}
-                  className={`glass-light rounded-xl p-4 text-left transition-all ${
-                    selectedFee === tier.value
-                      ? "border-primary bg-primary/10"
-                      : "hover:border-primary/30"
-                  }`}
+          {/* Step 2: fee */}
+          <section className="border-b-2 border-border p-6">
+            <p className="eyebrow mb-4 flex items-center gap-2">
+              <span className="text-primary">02</span> Fee tier
+              <InfoHint text="Charged on every swap and paid into the pool for liquidity providers. It can't be changed after the pool is created." />
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {feeTiers.map((tier) => {
+                const active = selectedFee === tier.value;
+                return (
+                  <button
+                    key={tier.value}
+                    type="button"
+                    onClick={() => setSelectedFee(tier.value)}
+                    className={cn(
+                      "border-2 p-4 text-left transition-colors",
+                      active
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-background hover:border-foreground"
+                    )}
+                  >
+                    <div className="num text-xl font-bold">{tier.label}</div>
+                    <div
+                      className={cn(
+                        "mt-1 text-xs",
+                        active ? "text-primary-foreground/80" : "text-muted-foreground"
+                      )}
+                    >
+                      {tier.description}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Summary + action */}
+          <section className="space-y-4 p-6">
+            {token0 && token1 && !existingPool && (
+              <div className="border-2 border-border px-4 py-2">
+                <StatRow label="Pair">
+                  {token0.symbol} / {token1.symbol}
+                </StatRow>
+                <StatRow label="Fee tier">{selectedFee}%</StatRow>
+                <StatRow
+                  label="Next step"
+                  hint="Creating the pool only sets it up. It holds no tokens until someone adds liquidity."
                 >
-                  <div className="font-semibold text-foreground mb-1">
-                    {tier.label}
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {tier.description}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
+                  Add first liquidity
+                </StatRow>
+              </div>
+            )}
 
-          {isPending ? (
-            <Button
-              className="w-full h-14 text-lg font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-2xl disabled:opacity-50"
-              size="sm"
-              variant="outline"
-              disabled
-            >
-              <Spinner />
-              Submit
-            </Button>
-          ) : (
-            <Button
-              onClick={handleInitializePool}
-              disabled={!isComplete}
-              className="w-full h-14 text-lg font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-2xl disabled:opacity-50"
-            >
-              {!token0 || !token1 ? "Select tokens" : "Initialize Pool"}
-            </Button>
-          )}
+            {existingPool && (
+              <div className="flex items-start gap-3 border-2 border-primary bg-primary/10 p-4">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                <div className="text-sm">
+                  <p className="mb-1 font-bold text-foreground">
+                    A pool for this pair already exists
+                  </p>
+                  <Link
+                    to={`/pool/add/${existingPool.publicKey.toString()}`}
+                    className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-primary underline underline-offset-4"
+                  >
+                    Add liquidity to it instead →
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            {!connected ? (
+              <button
+                type="button"
+                onClick={() => openWalletModal(true)}
+                className="btn-cta"
+              >
+                Connect wallet
+              </button>
+            ) : isPending ? (
+              <button type="button" className="btn-cta" disabled>
+                <Spinner />
+                Submit
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleInitializePool}
+                disabled={!isComplete}
+                className="btn-cta"
+              >
+                {!token0 || !token1
+                  ? "Select tokens"
+                  : existingPool
+                    ? "Pool already exists"
+                    : "Initialize Pool"}
+              </button>
+            )}
+          </section>
         </div>
       </div>
+
+      <Footer />
 
       <TokenSelectModal
         open={modalOpen}
@@ -198,7 +236,7 @@ export default function CreatePoolPage() {
         tokens={tokens}
         onSelect={handleTokenSelect}
         selectedToken={
-          selectingFor === 0 ? token0 || tokens[0] : token1 || tokens[1]
+          selectingFor === 0 ? token0 : token1
         }
       />
     </main>

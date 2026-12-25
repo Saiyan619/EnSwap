@@ -7,10 +7,22 @@ export default {
   ],
   theme: {
   	extend: {
+  		fontFamily: {
+  			sans: ['"Space Grotesk"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+  			mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+  		},
   		borderRadius: {
   			lg: 'var(--radius)',
-  			md: 'calc(var(--radius) - 2px)',
-  			sm: 'calc(var(--radius) - 4px)'
+  			md: 'calc(var(--radius) - 1px)',
+  			sm: 'calc(var(--radius) - 2px)',
+  			xl: 'var(--radius)',
+  			'2xl': 'var(--radius)',
+  			'3xl': 'calc(var(--radius) + 2px)'
+  		},
+  		boxShadow: {
+  			hard: '6px 6px 0 0 hsl(var(--primary))',
+  			'hard-sm': '3px 3px 0 0 hsl(var(--primary))',
+  			'hard-light': '4px 4px 0 0 hsl(var(--foreground))'
   		},
   		colors: {
   			background: 'hsl(var(--background))',

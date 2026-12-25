@@ -1,50 +1,89 @@
-# React + TypeScript + Vite
+# EnSwapp
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A decentralized exchange (AMM) on **Solana devnet**. Swap tokens, create liquidity pools, and earn fees by providing liquidity, all directly against an on-chain Anchor program.
 
-Currently, two official plugins are available:
+This repo is the web frontend. The smart contract lives here: **[EnSwapp smart contract](https://github.com/Saiyan619/REPLACE-WITH-CONTRACT-REPO)**
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+![Swap page](docs/screenshots/swap.png)
 
-## Expanding the ESLint configuration
+## What it can do
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
+- **Swap**: trade any two tokens that share a pool. Quotes are calculated with the same integer maths as the contract, showing the rate, price impact, fee and minimum received.
+- **Create pools**: pair any two tokens and choose a fee tier (0.01%, 0.05%, 0.3% or 1%). Duplicate pairs are blocked.
+- **Add liquidity**: deposit both tokens and receive LP tokens. The first depositor sets the starting price. After that, deposits follow the pool ratio.
+- **Remove liquidity**: burn LP tokens to withdraw your share of both reserves.
+- **Explore**: browse every pool with its reserves, and open a pool for details.
+- **Slippage protection**: every swap, deposit and withdrawal reverts on-chain if the result is worse than your tolerance.
 
-- Configure the top-level `parserOptions` property like this:
+## How it works
 
-```js
-export default tseslint.config({
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+Each pool holds two token reserves and prices trades on a constant-product curve (`x · y = k`):
+
+```
+amount_in_after_fee = amount_in × (10000 − fee_bps) / 10000
+amount_out          = reserve_out × amount_in_after_fee / (reserve_in + amount_in_after_fee)
 ```
 
-- Replace `tseslint.configs.recommended` to `tseslint.configs.recommendedTypeChecked` or `tseslint.configs.strictTypeChecked`
-- Optionally add `...tseslint.configs.stylisticTypeChecked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and update the config:
+Liquidity providers receive LP tokens for their share of the pool. The first deposit mints `√(a × b)` LP tokens, with 1000 units permanently locked. Swap fees stay in the reserves, so the value behind each LP token grows over time.
 
-```js
-// eslint.config.js
-import react from 'eslint-plugin-react'
+## Screenshots
 
-export default tseslint.config({
-  // Set the react version
-  settings: { react: { version: '18.3' } },
-  plugins: {
-    // Add the react plugin
-    react,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended rules
-    ...react.configs.recommended.rules,
-    ...react.configs['jsx-runtime'].rules,
-  },
-})
+| Explore | Pool |
+| --- | --- |
+| ![Explore](docs/screenshots/explore.png) | ![Pool details](docs/screenshots/pool-details.png) |
+| **Add liquidity** | **Your positions** |
+| ![Add liquidity](docs/screenshots/add-liquidity.png) | ![Positions](docs/screenshots/positions.png) |
+
+## Tech stack
+
+- React 18, TypeScript and Vite
+- Tailwind CSS, shadcn/ui and Recharts
+- Anchor (`@coral-xyz/anchor`), `@solana/web3.js` and `@solana/spl-token`
+- Solana Wallet Adapter, including Mobile Wallet Adapter
+- TanStack Query
+
+## Getting started
+
+You need Node.js 18+ and a Solana wallet (for example Phantom or Solflare) set to **devnet**, with some devnet SOL.
+
+```bash
+git clone https://github.com/Saiyan619/EnSwap.git
+cd EnSwap
+npm install
+npm run dev
 ```
+
+Then open http://localhost:5173.
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run build` | Type-check and build for production |
+| `npm run preview` | Preview the production build |
+| `npm run lint` | Run ESLint |
+
+## Program
+
+| | |
+| --- | --- |
+| Network | Solana devnet |
+| Program ID | [`F4dfAy46FYa11G28VkreEirfqdfPw3ptgmd8rwQffsYS`](https://explorer.solana.com/address/F4dfAy46FYa11G28VkreEirfqdfPw3ptgmd8rwQffsYS?cluster=devnet) |
+| IDL | [`src/idl/enswap.json`](src/idl/enswap.json) |
+
+## Project structure
+
+```
+src/
+├── program-hooks/   # Reads and transactions against the program (pools, swap, liquidity)
+├── swap/            # Swap page and token inputs
+├── pools/           # Positions, create pool, add and remove liquidity
+├── explore/         # All pools table
+├── poolDetails/     # Single pool page and charts
+├── global/          # Navbar, footer and shared UI pieces
+├── contexts/        # Wallet, React Query and routing providers
+└── idl/             # Anchor IDL of the program
+```
+
+## Note
+
+This runs on devnet, where tokens have no market price. TVL, volume, fees, APR and the charts are placeholder values for now. Reserves, LP balances, pool shares and swap quotes come from the chain.

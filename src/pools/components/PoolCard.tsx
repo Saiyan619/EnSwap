@@ -1,100 +1,81 @@
-import { Button } from "@/components/ui/button";
 import type { UserPosition } from "@/program-hooks/userPositions";
 import { Plus, Minus } from "lucide-react";
 import { Link } from "react-router-dom";
+import { PairLogos, InfoHint } from "@/global/brutal";
 
 interface PoolCardProps {
   pool: UserPosition;
 }
 
 export function PoolCard({ pool }: PoolCardProps) {
+  const share = pool.shareOfPool || 0;
+
   return (
-    <div className="glass rounded-2xl p-4 hover:border-primary/30 transition-all">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-3">
-          <div className="flex -space-x-2">
-            <span className="text-xs w-10 h-10 flex items-center justify-center rounded-full bg-secondary">
-              <img
-                className="w-8"
-                src={pool.tokenA.logoURI}
-                alt={pool.tokenA.name}
-              />
-            </span>
-            <span className="text-xs w-10 h-10 flex items-center justify-center rounded-full bg-secondary">
-              <img
-                className="w-8"
-                src={pool.tokenB.logoURI}
-                alt={pool.tokenB.name}
-              />
-            </span>
-          </div>
-          <div>
-            <h3 className="font-semibold text-foreground">
-              {pool.tokenA.symbol}/{pool.tokenB.symbol}
-            </h3>
-            <span className="text-xs text-muted-foreground">0.3% fee tier</span>
-          </div>
+    <article className="panel group flex flex-col transition-[border-color,box-shadow] hover:border-primary hover:shadow-hard">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-3 border-b-2 border-border p-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <PairLogos a={pool.tokenA} b={pool.tokenB} size={36} />
+          <h3 className="truncate text-lg font-bold tracking-tight text-foreground">
+            {pool.tokenA.symbol}
+            <span className="text-muted-foreground">/</span>
+            {pool.tokenB.symbol}
+          </h3>
         </div>
-        {/* <div className="flex items-center gap-1 text-emerald-400 text-sm">
-          <TrendingUp className="w-4 h-4" />
-          <span>{pool.apr.toFixed(1)}% APR</span>
-        </div> */}
+        <span className="num shrink-0 border-2 border-border px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+          {pool.feeTier / 100}%
+        </span>
       </div>
 
-      {/* Pool stats */}
-      <div className="grid grid-cols-3 gap-4 mb-4">
-        {/* <div>
-          <p className="text-xs text-muted-foreground mb-1">TVL</p>
-          <p className="font-medium text-foreground">{formatCurrency(pool.tvl)}</p>
-        </div> */}
-        {/* <div>
-          <p className="text-xs text-muted-foreground mb-1">24h Volume</p>
-          <p className="font-medium text-foreground">{formatCurrency(volume24h)}</p>
-        </div> */}
-        {/* <div>
-          <p className="text-xs text-muted-foreground mb-1">24h Fees</p>
-          <p className="font-medium text-foreground">{formatCurrency(fees24h)}</p>
-        </div> */}
-      </div>
+      {/* Position */}
+      {pool.lpTokenBalance > 0 && (
+        <div className="flex-1 p-4">
+          <p className="eyebrow flex items-center gap-1.5">
+            Your LP tokens
+            <InfoHint text="LP tokens are your receipt for the liquidity you added. Burn them to withdraw your share of both reserves, fees included." />
+          </p>
+          <p className="num mt-2 truncate text-3xl font-bold text-foreground">
+            {pool.lpTokenBalance}
+          </p>
 
-      {/* My position (if exists) */}
-      {pool.lpTokenBalance && (
-        <div className="glass-light rounded-xl p-3 mb-4">
-          <p className="text-xs text-muted-foreground mb-2">My Position</p>
-          <div className="flex items-center justify-between">
-            <span className="font-medium text-foreground">
-              {pool.lpTokenBalance}LP Tokens
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {(pool.shareOfPool || 0).toFixed(2)}% share
-            </span>
+          <div className="mt-5">
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="eyebrow">Pool share</span>
+              <span className="num text-sm font-bold text-primary">
+                {share.toFixed(2)}%
+              </span>
+            </div>
+            <div className="h-2.5 border-2 border-border bg-background">
+              <div
+                className="h-full bg-primary"
+                style={{ width: `${Math.min(100, Math.max(share, share > 0 ? 1 : 0))}%` }}
+              />
+            </div>
           </div>
         </div>
       )}
 
-      <div className="flex gap-2">
-        <Button
-          asChild
-          className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground"
+      {/* Actions */}
+      <div className="grid grid-cols-2 border-t-2 border-border">
+        <Link
+          to={`/pool/add/${pool.poolId}`}
+          className={`flex h-12 items-center justify-center gap-2 bg-primary font-mono text-xs font-bold uppercase tracking-[0.12em] text-primary-foreground transition-colors hover:bg-accent ${
+            pool.lpTokenBalance > 0 ? "" : "col-span-2"
+          }`}
         >
-          <Link to={`/pool/add/${pool.poolId}`}>
-            <Plus className="w-4 h-4 mr-2" />
-            Add
-          </Link>
-        </Button>
-        {pool.lpTokenBalance && (
-          <Button
-            asChild
-            variant="secondary"
-            className="flex-1 glass-light border-0"
+          <Plus className="h-4 w-4" />
+          Add
+        </Link>
+        {pool.lpTokenBalance > 0 && (
+          <Link
+            to={`/pool/withdraw/${pool.poolId}`}
+            className="flex h-12 items-center justify-center gap-2 border-l-2 border-border font-mono text-xs font-bold uppercase tracking-[0.12em] text-foreground transition-colors hover:bg-secondary"
           >
-            <Link to={`/pool/withdraw/${pool.poolId}`}>
-              <Minus className="w-4 h-4 mr-2" />
-              Remove
-            </Link>
-          </Button>
+            <Minus className="h-4 w-4" />
+            Remove
+          </Link>
         )}
       </div>
-    </div>
+    </article>
   );
 }

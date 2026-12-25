@@ -2,92 +2,202 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Warm amber/gold Web3 aesthetic - no purple or blue */
-:root {
-  --background: 0 0% 0%;
-  --foreground: 40 10% 95%;
-  --card: 40 5% 14%;
-  --card-foreground: 40 10% 95%;
-  --popover: 40 8% 12%;
-  --popover-foreground: 40 10% 95%;
-  --primary: 45 93% 58%;
-  --primary-foreground: 40 8% 12%;
-  --secondary: 40 5% 20%;
-  --secondary-foreground: 40 10% 95%;
-  --muted: 40 5% 22%;
-  --muted-foreground: 40 5% 60%;
-  --accent: 38 92% 50%;
-  --accent-foreground: 40 8% 12%;
-  --destructive: 0 84% 60%;
-  --destructive-foreground: 40 10% 95%;
-  --border: 40 10% 28%;
-  --input: 40 8% 18%;
-  --ring: 45 93% 58%;
-  --chart-1: 45 93% 58%;
-  --chart-2: 38 92% 50%;
-  --chart-3: 32 88% 45%;
-  --chart-4: 28 80% 52%;
-  --chart-5: 25 75% 47%;
-  --radius: 1rem;
-}
-
+/* Warm amber on near-black. Brutal: flat surfaces, hard borders, hard shadows. */
+:root,
 .dark {
-  --background: 0 0% 0%;
-  --foreground: 40 10% 95%;
-  --card: 40 5% 14%;
-  --card-foreground: 40 10% 95%;
-  --popover: 40 8% 12%;
-  --popover-foreground: 40 10% 95%;
+  --background: 30 12% 4%;
+  --foreground: 40 20% 94%;
+  --card: 35 10% 7%;
+  --card-foreground: 40 20% 94%;
+  --popover: 35 10% 7%;
+  --popover-foreground: 40 20% 94%;
   --primary: 45 93% 58%;
-  --primary-foreground: 40 8% 12%;
-  --secondary: 40 5% 20%;
-  --secondary-foreground: 40 10% 95%;
-  --muted: 40 5% 22%;
-  --muted-foreground: 40 5% 60%;
+  --primary-foreground: 30 15% 6%;
+  --secondary: 35 8% 12%;
+  --secondary-foreground: 40 20% 94%;
+  --muted: 35 7% 15%;
+  --muted-foreground: 38 8% 58%;
   --accent: 38 92% 50%;
-  --accent-foreground: 40 8% 12%;
+  --accent-foreground: 30 15% 6%;
   --destructive: 0 84% 60%;
-  --destructive-foreground: 40 10% 95%;
-  --border: 40 10% 28%;
-  --input: 40 8% 18%;
+  --destructive-foreground: 40 20% 94%;
+  --border: 38 12% 22%;
+  --input: 35 8% 12%;
   --ring: 45 93% 58%;
   --chart-1: 45 93% 58%;
   --chart-2: 38 92% 50%;
   --chart-3: 32 88% 45%;
   --chart-4: 28 80% 52%;
   --chart-5: 25 75% 47%;
+  --radius: 0.25rem;
 }
 
 @layer base {
   * {
     @apply border-border;
   }
-  
-  /* Dark base background only - glows handled by BackgroundGlow component */
+
   html {
     min-height: 100%;
-    background: linear-gradient(180deg, #0f0d0a 0%, #0a0908 50%, #050403 100%);
-    background-attachment: fixed;
+    background-color: hsl(var(--background));
   }
-  
+
   body {
-    @apply text-foreground;
+    @apply text-foreground font-sans antialiased;
     min-height: 100vh;
     background: transparent;
+    font-feature-settings: "ss01", "ss02";
+  }
+
+  ::selection {
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
   }
 }
 
-/* Glassmorphism with warm tint */
-.glass {
-  background: rgba(25, 22, 18, 0.75);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(251, 191, 36, 0.1);
+@layer components {
+  /* Surfaces */
+  .panel {
+    @apply bg-card border-2 border-border;
+  }
+  /* The one card per page that matters most */
+  .panel-accent {
+    @apply bg-card border-2 border-primary shadow-hard;
+  }
+  /* Recessed wells: inputs, sub-rows */
+  .well {
+    @apply bg-background border-2 border-border;
+  }
+
+  /* Type */
+  .eyebrow {
+    @apply font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground;
+  }
+  .num {
+    @apply font-mono tabular-nums;
+  }
+
+  /* Primary call-to-action: tactile, lifts on hover */
+  .btn-cta {
+    @apply inline-flex w-full h-14 items-center justify-center gap-2 border-2 border-primary bg-primary px-6
+      font-mono text-sm font-bold uppercase tracking-[0.12em] text-primary-foreground
+      transition-[transform,box-shadow] duration-100
+      hover:-translate-x-[3px] hover:-translate-y-[3px] hover:shadow-hard-light
+      active:translate-x-0 active:translate-y-0 active:shadow-none
+      disabled:pointer-events-none disabled:border-border disabled:bg-secondary disabled:text-muted-foreground
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  }
+
+  /* Segmented choice (slippage, fee tier, percentages) */
+  .chip {
+    @apply border-2 border-border bg-background px-3 py-2 font-mono text-xs font-semibold text-muted-foreground
+      transition-colors hover:border-foreground hover:text-foreground;
+  }
+  .chip-active {
+    @apply border-primary bg-primary text-primary-foreground hover:border-primary hover:text-primary-foreground;
+  }
+
+  /* Legacy names, restyled so anything still using them matches */
+  .glass {
+    @apply bg-card border-2 border-border;
+  }
+  .glass-light {
+    @apply bg-background border-2 border-border;
+  }
 }
 
-.glass-light {
-  background: rgba(35, 30, 24, 0.5);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(251, 191, 36, 0.06);
+/* Faint blueprint grid behind the app */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, hsl(var(--border) / 0.35) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(var(--border) / 0.35) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 75%);
+  mask-image: linear-gradient(to bottom, black 0%, transparent 75%);
+}
+
+/* ---------- Solana wallet adapter ---------- */
+.wallet-adapter-button {
+  font-family: "JetBrains Mono", ui-monospace, monospace !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 0 !important;
+  height: 40px !important;
+  padding: 0 16px !important;
+}
+.wallet-adapter-button-trigger {
+  background-color: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+  border: 2px solid hsl(var(--primary)) !important;
+  transition: transform 100ms, box-shadow 100ms;
+}
+.wallet-adapter-button-trigger:not([disabled]):hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 3px 3px 0 0 hsl(var(--foreground));
+}
+.wallet-adapter-button-start-icon {
+  width: 18px !important;
+  height: 18px !important;
+}
+.wallet-adapter-dropdown-list {
+  border-radius: 0 !important;
+  border: 2px solid hsl(var(--border));
+  background: hsl(var(--card)) !important;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+.wallet-adapter-dropdown-list-item {
+  border-radius: 0 !important;
+}
+.wallet-adapter-modal-wrapper {
+  border-radius: 0 !important;
+  border: 2px solid hsl(var(--primary));
+  background: hsl(var(--card)) !important;
+  box-shadow: 6px 6px 0 0 hsl(var(--primary)) !important;
+  font-family: "Space Grotesk", ui-sans-serif, sans-serif !important;
+}
+.wallet-adapter-modal-title {
+  font-weight: 700 !important;
+}
+.wallet-adapter-modal-list .wallet-adapter-button {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 14px !important;
+  height: 48px !important;
+}
+.wallet-adapter-modal-list .wallet-adapter-button:not([disabled]):hover {
+  background-color: hsl(var(--secondary)) !important;
+}
+
+/* ---------- Toasts (sonner) ---------- */
+[data-sonner-toaster] [data-sonner-toast] {
+  border-radius: 0 !important;
+  border: 2px solid hsl(var(--border)) !important;
+  background: hsl(var(--card)) !important;
+  color: hsl(var(--foreground)) !important;
+  font-family: "Space Grotesk", ui-sans-serif, sans-serif;
+}
+[data-sonner-toaster] [data-sonner-toast][data-type="success"] {
+  border-color: hsl(var(--primary)) !important;
+  box-shadow: 4px 4px 0 0 hsl(var(--primary)) !important;
+}
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] {
+  border-color: hsl(var(--destructive)) !important;
+  box-shadow: 4px 4px 0 0 hsl(var(--destructive)) !important;
+}
+[data-sonner-toaster] [data-sonner-toast] [data-description] {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  word-break: break-all;
+  color: hsl(var(--muted-foreground)) !important;
+}
+[data-sonner-toaster] [data-sonner-toast] [data-button] {
+  border-radius: 0 !important;
+  background: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 10px;
 }

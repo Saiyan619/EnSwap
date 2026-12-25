@@ -18,7 +18,7 @@ createRoot(document.getElementById("root")!).render(
     <div className="dark w-full">
       <Providers>
         <RouterProvider router={router} />
-        <Toaster />
+        <Toaster theme="dark" position="bottom-right" />
       </Providers>
     </div>
   </StrictMode>

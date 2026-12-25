@@ -5,93 +5,77 @@ import {
   useConnection,
   useWallet,
 } from "@solana/wallet-adapter-react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PublicKey } from "@solana/web3.js";
-import { getMint } from "@solana/spl-token";
 import { toast } from "sonner";
 import { EnswapAmm } from "@/idlTypes/enswapType";
+import { explorerTxUrl } from "./shared";
 
 interface addLiquidityProp {
-  max_amount_a: number;
-  max_amount_b: number;
-  min_lp_tokens: number;
-  mint_a: PublicKey;
-  mint_b: PublicKey;
+  /** Raw units (already scaled by token A decimals). */
+  rawMaxAmountA: bigint;
+  /** Raw units (already scaled by token B decimals). */
+  rawMaxAmountB: bigint;
+  /** Raw LP units. Ignored by the program on the first deposit. */
+  rawMinLpTokens: bigint;
+  /** Must be the pool's stored mint_a / mint_b, in that order. */
+  mintA: PublicKey;
+  mintB: PublicKey;
 }
 
 export const useAddLiquidity = () => {
   const wallet = useAnchorWallet();
   const { connection } = useConnection();
   const { publicKey } = useWallet();
+  const queryClient = useQueryClient();
 
   const addLiquidity = async ({
-    max_amount_a,
-    max_amount_b,
-    min_lp_tokens,
-    mint_a,
-    mint_b,
+    rawMaxAmountA,
+    rawMaxAmountB,
+    rawMinLpTokens,
+    mintA,
+    mintB,
   }: addLiquidityProp) => {
     if (!wallet || !publicKey) {
-      throw new Error("Wallet not connected!!");
+      throw new Error("Wallet not connected");
     }
 
     const provider = new AnchorProvider(connection, wallet, {
       commitment: "confirmed",
     });
     const program = new Program<EnswapAmm>(idl as EnswapAmm, provider);
-    // const programId = new PublicKey(idl.address);
-    const mintAPubkey = new PublicKey(mint_a);
-    const mintBPubkey = new PublicKey(mint_b);
 
-    try {
-      // Get mint info to fetch decimals
-      const mintAInfo = await getMint(connection, mintAPubkey);
-      const mintBInfo = await getMint(connection, mintBPubkey);
-
-      const decimalsA = mintAInfo.decimals;
-      const decimalsB = mintBInfo.decimals;
-
-      // Convert to raw amounts (multiply by 10^decimals)
-      const rawAmountA = Math.floor(max_amount_a * Math.pow(10, decimalsA));
-      const rawAmountB = Math.floor(max_amount_b * Math.pow(10, decimalsB));
-
-      console.log("Sending transaction to add liquidity...");
-
-      // Use raw amounts (with decimals applied)
-      const tx = await program.methods
-        .addLiquidity(
-          new BN(rawAmountA),
-          new BN(rawAmountB),
-          new BN(min_lp_tokens)
-        )
-        .accounts({
-          mintA: mintAPubkey,
-          mintB: mintBPubkey,
-          signer: publicKey,
-        })
-        .rpc();
-      return tx;
-    } catch (error) {
-      throw error;
-    }
+    return program.methods
+      .addLiquidity(
+        new BN(rawMaxAmountA.toString()),
+        new BN(rawMaxAmountB.toString()),
+        new BN(rawMinLpTokens.toString())
+      )
+      .accounts({
+        mintA,
+        mintB,
+        signer: publicKey,
+      })
+      .rpc();
   };
 
-  const { mutateAsync: addNewLiquidity, isPending } = useMutation({
+  const { mutate: addNewLiquidity, isPending } = useMutation({
     mutationFn: addLiquidity,
-    onSuccess: (data) => {
+    onSuccess: (signature) => {
+      queryClient.invalidateQueries({ queryKey: ["pools"] });
+      queryClient.invalidateQueries({ queryKey: ["pool"] });
+      queryClient.invalidateQueries({ queryKey: ["userPositions"] });
+      queryClient.invalidateQueries({ queryKey: ["tokenBalances"] });
       toast.success("Pool Funded Successfully!", {
-        description: `Transaction: ${data}`,
+        description: `Transaction: ${signature}`,
         action: {
           label: "View on Explorer",
-          onClick: () =>
-            window.open(
-              `https://explorer.solana.com/tx/${data}?cluster=devnet`,
-              "_blank"
-            ),
+          onClick: () => window.open(explorerTxUrl(signature), "_blank"),
         },
       });
     },
     onError: (error: Error) => {
+      console.error("Add liquidity error:", error);
       toast.error(`Failed to fund pool: ${error.message}`);
     },
   });

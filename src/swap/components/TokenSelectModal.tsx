@@ -2,19 +2,23 @@ import { useState } from "react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Search } from "lucide-react";
+import { Check, Search } from "lucide-react";
 import { Token } from "@/lib/data";
+import { TokenLogo } from "@/global/brutal";
+import { shortenAddress } from "@/program-hooks/shared";
+import { cn } from "@/lib/utils";
 
 interface TokenSelectModalProps {
   open: boolean;
   onClose: () => void;
   tokens: Token[];
   onSelect: (token: Token) => void;
-  selectedToken: Token;
+  selectedToken?: Token | null;
 }
 
 export function TokenSelectModal({
@@ -26,103 +30,109 @@ export function TokenSelectModal({
 }: TokenSelectModalProps) {
   const [search, setSearch] = useState("");
 
+  const query = search.trim().toLowerCase();
   const filteredTokens = tokens.filter(
     (token) =>
-      token.symbol.toLowerCase().includes(search.toLowerCase()) ||
-      token.name.toLowerCase().includes(search.toLowerCase())
+      token.symbol.toLowerCase().includes(query) ||
+      token.name.toLowerCase().includes(query) ||
+      token.mint.toString().toLowerCase() === query
   );
+  const isSelected = (token: Token) =>
+    !!selectedToken && selectedToken.mint.equals(token.mint);
 
   const popularTokens = tokens.slice(0, 4);
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="glass border-border/50 sm:max-w-md p-0 gap-0 overflow-hidden">
-        <DialogHeader className="p-4 pb-3 border-b border-border/50">
-          <div className="flex items-center justify-between">
-            <DialogTitle className="text-lg font-semibold text-foreground">
-              Select a token
-            </DialogTitle>
-            {/* <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
-              <X className="w-5 h-5" />
-            </button> */}
-          </div>
+      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-md">
+        <DialogHeader className="border-b-2 border-border p-5 text-left">
+          <DialogTitle className="text-xl font-bold tracking-tight text-foreground">
+            Select a token
+          </DialogTitle>
+          <DialogDescription className="text-xs">
+            Only tokens that have a pool on EnSwapp are listed.
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="p-4 space-y-4">
+        <div className="space-y-4 p-5">
           {/* Search */}
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Search by name or paste address"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 bg-secondary/50 border-border/50 focus:border-primary/50 h-12 rounded-xl text-foreground placeholder:text-muted-foreground"
+              className="h-12 bg-background pl-10 text-foreground placeholder:text-muted-foreground"
             />
           </div>
 
           {/* Popular tokens */}
-          <div className="flex flex-wrap gap-2">
-            {popularTokens?.map((token) => (
-              <button
-                key={token.symbol}
-                onClick={() => onSelect(token)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl border transition-colors ${
-                  selectedToken?.symbol === token?.symbol
-                    ? "border-primary bg-primary/10"
-                    : "border-border/50 hover:border-primary/30 bg-secondary/30"
-                }`}
-              >
-                <span className="text-base">
-                  <img className="w-8" src={token.logoURI} alt="icon" />
-                </span>
-                <span className="text-sm font-medium text-foreground">
-                  {token.symbol}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {/* Divider */}
-          <div className="border-t border-border/50" />
-
-          {/* Token list */}
-          <div className="space-y-1 max-h-72 overflow-y-auto -mx-4 px-4">
-            {filteredTokens?.map((token) => (
-              <button
-                key={token.symbol}
-                onClick={() => onSelect(token)}
-                className={`w-full flex items-center justify-between p-3 rounded-xl transition-colors ${
-                  selectedToken?.symbol === token?.symbol
-                    ? "bg-primary/10"
-                    : "hover:bg-secondary/50"
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl">
-                    <img className="w-8" src={token.logoURI} alt="icon" />
+          {popularTokens.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {popularTokens.map((token) => (
+                <button
+                  key={token.mint.toString()}
+                  type="button"
+                  onClick={() => onSelect(token)}
+                  className={cn(
+                    "flex items-center gap-2 border-2 py-1 pl-1 pr-3 transition-colors",
+                    isSelected(token)
+                      ? "border-primary bg-primary/10"
+                      : "border-border hover:border-foreground"
+                  )}
+                >
+                  <TokenLogo src={token.logoURI} symbol={token.symbol} size={24} />
+                  <span className="text-sm font-semibold text-foreground">
+                    {token.symbol}
                   </span>
-                  <div className="text-left">
-                    <div className="font-medium text-foreground">
-                      {token.symbol}
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                      {token.name}
-                    </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Token list */}
+        <div className="flex items-center justify-between border-y-2 border-border bg-background px-5 py-2">
+          <span className="eyebrow">Tokens</span>
+          <span className="eyebrow num">{filteredTokens.length}</span>
+        </div>
+        <div className="max-h-72 overflow-y-auto">
+          {filteredTokens.length === 0 && (
+            <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+              No token matches “{search}”.
+            </p>
+          )}
+          {filteredTokens.map((token) => (
+            <button
+              key={token.mint.toString()}
+              type="button"
+              onClick={() => onSelect(token)}
+              className={cn(
+                "flex w-full items-center justify-between gap-3 border-b border-border px-5 py-3 text-left transition-colors last:border-b-0",
+                isSelected(token)
+                  ? "bg-primary/10"
+                  : "hover:bg-secondary"
+              )}
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <TokenLogo src={token.logoURI} symbol={token.symbol} size={36} />
+                <div className="min-w-0">
+                  <div className="truncate font-bold text-foreground">
+                    {token.symbol}
+                  </div>
+                  <div className="truncate text-xs text-muted-foreground">
+                    {token.name}
                   </div>
                 </div>
-                <div className="text-right">
-                  {/* <div className="font-medium text-foreground">{token.balance}</div> */}
-                  {/* <div className="text-sm text-muted-foreground">
-                    $
-                    {(
-                      Number.parseFloat(token.balance.replace(/,/g, "")) *
-                      (token.symbol === "ETH" ? 1850 : token.symbol === "WBTC" ? 43000 : 1)
-                    ).toLocaleString()}
-                  </div> */}
-                </div>
-              </button>
-            ))}
-          </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                <span className="num text-[11px] text-muted-foreground">
+                  {shortenAddress(token.mint)}
+                </span>
+                {isSelected(token) && <Check className="h-4 w-4 text-primary" />}
+              </div>
+            </button>
+          ))}
         </div>
       </DialogContent>
     </Dialog>

@@ -1,6 +1,1 @@
-#root {
-  max-width: 1280px;
-  margin: 0 auto;
-  text-align: center;
-}
-
+/* Layout lives in Tailwind classes. Kept so the import in App.tsx still resolves. */

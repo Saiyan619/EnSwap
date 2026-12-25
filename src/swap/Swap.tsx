@@ -1,27 +1,34 @@
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { ArrowDown, Settings2, Info, Check } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowDownUp, Settings2, AlertTriangle } from "lucide-react";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { TokenInput } from "./components/TokenInput";
 import { TokenSelectModal } from "./components/TokenSelectModal";
 import { useAllTokens, useSwapQuote } from "@/program-hooks/allToken";
 import { useSwap } from "@/program-hooks/swap";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Token } from "@/lib/data";
+import { StatRow } from "@/global/brutal";
+import { cn } from "@/lib/utils";
+
+const sameToken = (a?: Token, b?: Token) => !!a && !!b && a.mint.equals(b.mint);
 
 export function SwapCard() {
   const { tokens, isLoading } = useAllTokens();
   const { swapToken, isPending } = useSwap();
-  // claude already gave you the solution for the bug in your rust code check claude when you get back on.
+  const { connected } = useWallet();
+  const { setVisible: openWalletModal } = useWalletModal();
 
-  // Initialize with undefined, set once tokens load
-  const [fromToken, setFromToken] = useState(tokens[0]);
-  const [toToken, setToToken] = useState(tokens[1]);
+  const [fromToken, setFromToken] = useState<Token | undefined>(undefined);
+  const [toToken, setToToken] = useState<Token | undefined>(undefined);
   const [fromAmount, setFromAmount] = useState("");
-  const [toAmount, setToAmount] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [selectingFor, setSelectingFor] = useState<"from" | "to">("from");
-  const [slippage, setSlippage] = useState(0.5); // Default 0.5% slippage
+  const [slippage, setSlippage] = useState(0.5);
   const [showSettings, setShowSettings] = useState(false);
-  // Set initial tokens when they load
+
+  // Set initial tokens once they load
   useEffect(() => {
     if (tokens.length >= 2 && !fromToken && !toToken) {
       setFromToken(tokens[0]);
@@ -29,41 +36,26 @@ export function SwapCard() {
     }
   }, [tokens, fromToken, toToken]);
 
-  // Use swap quote with slippage - only call when tokens are available
   const swapQuote = useSwapQuote(
     fromToken?.mint ?? null,
     toToken?.mint ?? null,
-    parseFloat(fromAmount) || 0,
-    slippage // Pass user's slippage preference
+    fromAmount,
+    slippage
   );
-
-  // Update toAmount based on swap quote
-  useEffect(() => {
-    if (swapQuote.isValid && fromAmount) {
-      setToAmount(swapQuote.outputAmount.toFixed(6));
-    } else if (!fromAmount) {
-      setToAmount("");
-    }
-  }, [swapQuote.outputAmount, swapQuote.isValid, fromAmount]);
+  const toAmount = swapQuote.outputText;
 
   const handleSwapTokens = () => {
-    const temp = fromToken;
     setFromToken(toToken);
-    setToToken(temp);
+    setToToken(fromToken);
     setFromAmount(toAmount);
-    setToAmount(fromAmount);
   };
 
-  const handleTokenSelect = (token: (typeof tokens)[0]) => {
+  const handleTokenSelect = (token: Token) => {
     if (selectingFor === "from") {
-      if (token.symbol === toToken?.symbol) {
-        setToToken(fromToken);
-      }
+      if (sameToken(token, toToken)) setToToken(fromToken);
       setFromToken(token);
     } else {
-      if (token.symbol === fromToken?.symbol) {
-        setFromToken(toToken);
-      }
+      if (sameToken(token, fromToken)) setFromToken(toToken);
       setToToken(token);
     }
     setModalOpen(false);
@@ -74,204 +66,219 @@ export function SwapCard() {
     setModalOpen(true);
   };
 
-  const handleFromAmountChange = (value: string) => {
-    setFromAmount(value);
-    // toAmount will be updated by the useEffect watching swapQuote
-  };
-
   const swap = () => {
-    if (!fromToken || !toToken || !swapQuote.isValid) return;
-
-    const swapData = {
-      amount_in: parseFloat(fromAmount),
-      min_amount_out: swapQuote.minimumReceived, // Already includes slippage protection
-      mintAddressSrc: fromToken.mint.toString(), // Convert PublicKey to string
-      mintAddressDestination: toToken.mint.toString(), // Convert PublicKey to string
-    };
-
-    console.log("Swap Data:", swapData);
-    swapToken(swapData);
+    if (!fromToken || !swapQuote.pool || !swapQuote.isValid) return;
+    swapToken({
+      pool: swapQuote.pool,
+      mintIn: fromToken.mint,
+      rawAmountIn: swapQuote.rawAmountIn,
+      rawMinAmountOut: swapQuote.rawMinimumReceived,
+    });
   };
 
-  // Format spot price for display
   const formatSpotPrice = (price: number) => {
-    if (price === 0) return "0";
+    if (!fromToken || !toToken || price === 0) return "0";
     if (price < 0.0001) {
-      // Show inverse for very small prices
-      const inversePrice = 1 / price;
-      return `1 ${toToken.symbol} = ${inversePrice.toFixed(2)} ${fromToken.symbol}`;
+      return `1 ${toToken.symbol} = ${(1 / price).toFixed(2)} ${fromToken.symbol}`;
     }
     return `1 ${fromToken.symbol} = ${price.toFixed(6)} ${toToken.symbol}`;
   };
 
-  // Show loading state
-  if (isLoading || !fromToken || !toToken) {
+  if (isLoading) {
     return (
-      // <div className="w-full max-w-md">
-      //   <div className="glass rounded-3xl p-4">
-      //     <p className="text-center text-muted-foreground">Loading tokens...</p>
-      //   </div>
-      // </div>
-
-      <div className="flex flex-col space-y-3">
-        <Skeleton className="h-[125px] w-[250px] sm:w-[450px] rounded-xl" />
-        <div className="space-y-2 mt-4">
-          <Skeleton className="h-[125px] w-[250px] sm:w-[450px] rounded-xl" />
-          <Skeleton className="mt-4 w-[450px] h-[70px] sm:h-[125px]" />
-        </div>
+      <div className="w-full space-y-3">
+        <Skeleton className="h-10 w-1/3" />
+        <Skeleton className="h-[132px] w-full" />
+        <Skeleton className="h-[132px] w-full" />
+        <Skeleton className="h-14 w-full" />
       </div>
     );
   }
 
+  if (!fromToken || !toToken) {
+    return (
+      <div className="panel-accent w-full p-8">
+        <p className="eyebrow mb-3 text-primary">Nothing to swap yet</p>
+        <p className="text-2xl font-bold leading-tight text-foreground">
+          No pools exist on this program.
+        </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Create a pool and add liquidity to it, then come back here to swap.
+        </p>
+        <Link to="/pool/initialize" className="btn-cta mt-6">
+          Create a pool
+        </Link>
+      </div>
+    );
+  }
+
+  const noPool = !swapQuote.pool;
+
+  const buttonLabel = () => {
+    if (isPending) return "Swapping...";
+    if (noPool) return "No pool for this pair";
+    if (!fromAmount) return "Enter an amount";
+    if (swapQuote.error) return swapQuote.error;
+    if (!connected) return "Connect wallet";
+    return "Swap";
+  };
+
+  const priceImpactTone =
+    swapQuote.priceImpact > 5
+      ? "text-destructive"
+      : swapQuote.priceImpact > 1
+        ? "text-primary"
+        : "text-emerald-400";
+
   return (
-    <div className="w-full sm:w-1/2">
-      <div className="">
-        {/* Card header */}
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold text-foreground">Swap</h2>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setShowSettings(!showSettings)}
-            className="text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+    <div className="w-full">
+      {/* Card header */}
+      <div className="mb-3 flex items-end justify-between">
+        <div>
+          <p className="eyebrow">Trade</p>
+          <h2 className="text-2xl font-bold tracking-tight text-foreground">Swap</h2>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowSettings(!showSettings)}
+          aria-expanded={showSettings}
+          className={cn(
+            "flex h-10 items-center gap-2 border-2 px-3 font-mono text-xs font-semibold transition-colors",
+            showSettings
+              ? "border-primary text-primary"
+              : "border-border text-muted-foreground hover:border-foreground hover:text-foreground"
+          )}
+        >
+          <Settings2 className="h-4 w-4" />
+          {slippage}%
+        </button>
+      </div>
+
+      {/* Slippage Settings */}
+      {showSettings && (
+        <div className="panel mb-3 p-4">
+          <p className="eyebrow mb-3">Slippage tolerance</p>
+          <div className="grid grid-cols-4 gap-2">
+            {[0.1, 0.5, 1.0, 3.0].map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setSlippage(value)}
+                className={cn("chip", slippage === value && "chip-active")}
+              >
+                {value}%
+              </button>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            The swap reverts if the price moves against you by more than this
+            before it confirms.
+          </p>
+          {slippage > 1 && (
+            <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-primary">
+              <AlertTriangle className="h-3.5 w-3.5" />
+              High slippage tolerance may result in unfavorable rates
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Swap card */}
+      <div className="panel-accent p-3">
+        <TokenInput
+          label="You pay"
+          token={fromToken}
+          amount={fromAmount}
+          onAmountChange={setFromAmount}
+          onTokenClick={() => openTokenModal("from")}
+        />
+
+        <div className="relative z-10 -my-[11px] flex justify-center">
+          <button
+            type="button"
+            onClick={handleSwapTokens}
+            aria-label="Flip tokens"
+            className="flex h-10 w-10 items-center justify-center border-2 border-primary bg-card text-primary transition-transform hover:rotate-180 hover:bg-primary hover:text-primary-foreground"
           >
-            <Settings2 className="w-5 h-5" />
-          </Button>
+            <ArrowDownUp className="h-4 w-4" />
+          </button>
         </div>
 
-        {/* Slippage Settings */}
-        {showSettings && (
-          <div className="glass-light rounded-2xl p-4 mb-4">
-            <p className="text-sm text-muted-foreground mb-3">
-              Slippage Tolerance
-            </p>
-            <div className="flex gap-2">
-              {[0.1, 0.5, 1.0, 3.0].map((value) => (
-                <button
-                  key={value}
-                  onClick={() => setSlippage(value)}
-                  className={`flex-1 px-3 py-2 rounded-xl transition-all ${
-                    slippage === value
-                      ? "bg-amber-500 text-white font-medium"
-                      : "glass-light text-foreground hover:bg-secondary/50"
-                  }`}
-                >
-                  <div className="flex items-center justify-center gap-1">
-                    {slippage === value && <Check className="w-4 h-4" />}
-                    {value}%
-                  </div>
-                </button>
-              ))}
-            </div>
-            {slippage > 1 && (
-              <p className="text-xs text-amber-400 mt-2 flex items-center gap-1">
-                <Info className="w-3 h-3" />
-                High slippage tolerance may result in unfavorable rates
-              </p>
-            )}
+        <TokenInput
+          label="You receive"
+          token={toToken}
+          amount={toAmount}
+          onAmountChange={() => {}}
+          onTokenClick={() => openTokenModal("to")}
+          readOnly
+        />
+
+        {/* Swap details */}
+        {fromAmount && swapQuote.isValid && (
+          <div className="mt-3 border-2 border-border px-4 py-2">
+            <StatRow
+              label="Rate"
+              hint="Current pool price, before your trade moves it."
+            >
+              <span className="text-xs">{formatSpotPrice(swapQuote.spotPrice)}</span>
+            </StatRow>
+            <StatRow
+              label="Price impact"
+              hint="How much your trade moves the pool price. Bigger trades against smaller pools move it more."
+            >
+              <span className={cn("font-semibold", priceImpactTone)}>
+                {swapQuote.priceImpact < 0.01
+                  ? "<0.01%"
+                  : `${swapQuote.priceImpact.toFixed(2)}%`}
+              </span>
+            </StatRow>
+            <StatRow
+              label="Minimum received"
+              hint={`The least you'll get with your ${slippage}% slippage tolerance. If the output would be lower, the transaction reverts.`}
+            >
+              <span className="font-semibold">
+                {swapQuote.minimumReceived.toFixed(6)} {toToken.symbol}
+              </span>
+            </StatRow>
+            <StatRow
+              label={`Fee · ${swapQuote.feeBps / 100}%`}
+              hint="Charged on your input by the pool and paid to liquidity providers."
+            >
+              {swapQuote.fee.toFixed(6)} {fromToken.symbol}
+            </StatRow>
           </div>
         )}
 
-        {/* Swap card */}
-        <div className="glass rounded-3xl p-4 space-y-2">
-          {/* From token */}
-          <TokenInput
-            label="You pay"
-            token={fromToken}
-            amount={fromAmount}
-            supply=""
-            mint=""
-            onAmountChange={handleFromAmountChange}
-            onTokenClick={() => openTokenModal("from")}
-          />
-
-          {/* Swap button */}
-          <div className="relative flex justify-center -my-2 z-10">
-            <button
-              onClick={handleSwapTokens}
-              className="glass-light p-2 rounded-xl border border-border/50 hover:border-primary/50 transition-all hover:scale-105 active:scale-95"
-            >
-              <ArrowDown className="w-5 h-5 text-foreground" />
-            </button>
+        {/* High price impact warning */}
+        {swapQuote.isValid && swapQuote.priceImpact > 5 && (
+          <div className="mt-3 flex items-start gap-3 border-2 border-destructive bg-destructive/10 p-3">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+            <p className="text-xs text-foreground">
+              <span className="font-bold text-destructive">High price impact.</span>{" "}
+              Consider reducing your swap amount.
+            </p>
           </div>
+        )}
 
-          {/* To token */}
-          <TokenInput
-            label="You receive"
-            token={toToken}
-            amount={toAmount}
-            mint=""
-            supply=""
-            onAmountChange={setToAmount}
-            onTokenClick={() => openTokenModal("to")}
-            readOnly
-          />
-
-          {/* Swap details */}
-          {fromAmount && swapQuote.isValid && (
-            <div className="glass-light rounded-2xl p-3 space-y-2 mt-3">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-1">
-                  Rate
-                  <Info className="w-3.5 h-3.5" />
-                </span>
-                <span className="text-foreground text-xs">
-                  {formatSpotPrice(swapQuote.spotPrice)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Price Impact</span>
-                <span
-                  className={
-                    swapQuote.priceImpact > 5
-                      ? "text-red-400"
-                      : "text-emerald-400"
-                  }
-                >
-                  {swapQuote.priceImpact < 0.01
-                    ? "<0.01%"
-                    : `${swapQuote.priceImpact.toFixed(2)}%`}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Minimum Received</span>
-                <span className="text-foreground">
-                  {swapQuote.minimumReceived.toFixed(6)} {toToken.symbol}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">
-                  Fee ({slippage}% slippage)
-                </span>
-                <span className="text-foreground">
-                  {swapQuote.fee?.toFixed(6) || "0"} {fromToken.symbol}
-                </span>
-              </div>
-            </div>
+        <div className="mt-3">
+          {!connected && swapQuote.isValid ? (
+            <button
+              type="button"
+              className="btn-cta"
+              onClick={() => openWalletModal(true)}
+            >
+              Connect wallet
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn-cta"
+              disabled={!swapQuote.isValid || isPending}
+              onClick={swap}
+            >
+              {buttonLabel()}
+            </button>
           )}
-
-          {/* High price impact warning */}
-          {swapQuote.priceImpact > 5 && fromAmount && (
-            <div className="glass-light rounded-xl p-3 border border-red-500/20">
-              <p className="text-xs text-red-400 flex items-center gap-2">
-                <Info className="w-4 h-4" />
-                High price impact! Consider reducing your swap amount.
-              </p>
-            </div>
-          )}
-
-          {/* Swap button */}
-          <Button
-            className="w-full h-14 text-lg font-semibold bg-amber-500 hover:bg-amber-600 text-primary-foreground rounded-2xl mt-3 disabled:opacity-50"
-            disabled={!fromAmount || !swapQuote.isValid || isPending}
-            onClick={swap}
-          >
-            {isPending
-              ? "Swapping..."
-              : !fromAmount
-                ? "Enter an amount"
-                : "Swap"}
-          </Button>
         </div>
       </div>
 

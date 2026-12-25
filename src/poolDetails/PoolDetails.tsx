@@ -1,11 +1,13 @@
 import Navbar from "@/global/Navbar"
+import Footer from "@/global/Footer"
 import { useGetSinglePool } from "@/program-hooks/getPools";
 import { Link, useParams } from "react-router-dom"
-import { Button } from "@/components/ui/button"
-import { ArrowLeft, Plus, Minus, ExternalLink, TrendingUp } from "lucide-react"
+import { Plus, Minus, ExternalLink, TrendingUp } from "lucide-react"
 import { formatCurrency, formatNumber } from "@/lib/data"
 import BackgroundGlow from "@/global/BackgroundGlow";
 import { PoolCharts } from "./components/PoolCharts";
+import { PageHeader, PairLogos, StatRow, StatTile } from "@/global/brutal";
+import { Skeleton } from "@/components/ui/skeleton";
 
 
 export default function PoolDetails() {
@@ -14,112 +16,125 @@ export default function PoolDetails() {
 
   if (!pool) {
     return (
-      <main className="relative min-h-screen">
+      <main className="relative flex min-h-screen flex-col">
         <BackgroundGlow />
-      <Navbar />
-        <div className="max-w-7xl mx-auto px-4 py-8">
-          <p className="text-center text-muted-foreground">Please Wait....</p>
+        <Navbar />
+        <div className="mx-auto w-full max-w-7xl flex-1 space-y-3 px-4 py-10">
+          <Skeleton className="h-14 w-1/3" />
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Skeleton className="h-32" />
+            <Skeleton className="h-32" />
+            <Skeleton className="h-32" />
+            <Skeleton className="h-32" />
+          </div>
+          <Skeleton className="h-64 w-full" />
         </div>
+        <Footer />
       </main>
     )
   }
 
   return (
-    <main className="relative min-h-screen">
+    <main className="relative flex min-h-screen flex-col">
       <BackgroundGlow />
       <Navbar />
 
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        {/* Back button and header */}
-        <div className="mb-6">
-          <Link
-            to="/explore"
-            className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-4"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to Explore
-          </Link>
-
-          <div className="flex items-start justify-between gap-4 flex-wrap">
-            <div>
-              <div className="flex items-center gap-3 mb-2">
-                <div className="flex -space-x-2">
-                  <span className="text-3xl w-12 h-12 flex items-center justify-center rounded-full bg-secondary">
-                   <img src={pool.tokenA.logoURI} alt="icon" />
-                  </span>
-                  <span className="text-3xl w-12 h-12 flex items-center justify-center rounded-full bg-secondary">
-                     <img src={pool.tokenB.logoURI} alt="icon" />
-                  </span>
-                </div>
-                <div>
-                  <h1 className="text-3xl font-bold text-foreground">
-                    {pool.tokenA.symbol}/{pool.tokenB.symbol}
-                  </h1>
-                  <p className="text-muted-foreground">0.3% fee tier</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Action buttons */}
-            <div className="flex gap-2">
-              <Button asChild className="bg-primary hover:bg-primary/90 text-primary-foreground">
-                {/* the apr should be the id i havnt found how to get the pool id 
-                  thats why i used a random value not to get an error fix this later!! */}
-                <Link to={`/pool/add/${poolId}`}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add Liquidity
-                </Link>
-              </Button>
-                 {/* the apr should be the myLiquidty i havnt found how to get the pool id 
-                  thats why i used a random value not to get an error fix this later!! */}
+      <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-10">
+        <PageHeader
+          backTo="/explore"
+          backLabel="Back to Explore"
+          eyebrow="0.3% fee tier"
+          title={
+            <span className="flex items-center gap-4">
+              <PairLogos a={pool.tokenA} b={pool.tokenB} size={48} />
+              <span className="min-w-0 truncate">
+                {pool.tokenA.symbol}
+                <span className="text-muted-foreground">/</span>
+                {pool.tokenB.symbol}
+              </span>
+            </span>
+          }
+          actions={
+            <>
+              <Link
+                to={`/pool/add/${poolId}`}
+                className="inline-flex h-11 items-center gap-2 border-2 border-primary bg-primary px-5 font-mono text-xs font-bold uppercase tracking-[0.12em] text-primary-foreground transition-[transform,box-shadow] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-hard-light"
+              >
+                <Plus className="h-4 w-4" />
+                Add Liquidity
+              </Link>
               {pool.apr && (
-                <Button asChild variant="secondary" className="glass-light border-0">
-                  {/* the apr should be the id i havnt found how to get the pool id 
-                  thats why i used a random value not to get an error fix this later!! */}
-                  <Link to={`/pool/withdraw/${poolId}`}>
-                    <Minus className="w-4 h-4 mr-2" />
-                    Remove Liquidity
-                  </Link>
-                </Button>
+                <Link
+                  to={`/pool/withdraw/${poolId}`}
+                  className="inline-flex h-11 items-center gap-2 border-2 border-border px-5 font-mono text-xs font-bold uppercase tracking-[0.12em] text-foreground transition-colors hover:border-foreground"
+                >
+                  <Minus className="h-4 w-4" />
+                  Remove Liquidity
+                </Link>
               )}
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        />
 
         {/* Key stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <div className="glass rounded-2xl p-4">
-            <p className="text-sm text-muted-foreground mb-1">Total Value Locked</p>
-            <p className="text-2xl font-bold text-foreground">{formatCurrency(pool.tvl)}</p>
-            <p className="text-xs text-emerald-400 flex items-center gap-1 mt-1">
-              <TrendingUp className="w-3 h-3" />
-              +12.5% (24h)
-            </p>
-          </div>
-
-          <div className="glass rounded-2xl p-4">
-            <p className="text-sm text-muted-foreground mb-1">24h Volume</p>
-            <p className="text-2xl font-bold text-foreground">{formatCurrency(pool.volume24h)}</p>
-            <p className="text-xs text-emerald-400 flex items-center gap-1 mt-1">
-              <TrendingUp className="w-3 h-3" />
-              +8.2% (24h)
-            </p>
-          </div>
-
-          <div className="glass rounded-2xl p-4">
-            <p className="text-sm text-muted-foreground mb-1">24h Fees</p>
-            <p className="text-2xl font-bold text-foreground">{formatCurrency(pool.fees24h)}</p>
-            <p className="text-xs text-muted-foreground mt-1">
-              ≈ {formatCurrency((pool.fees24h / pool.tvl) * 365 * 100)}% APR
-            </p>
-          </div>
-
-          <div className="glass rounded-2xl p-4">
-            <p className="text-sm text-muted-foreground mb-1">Current APR</p>
-            <p className="text-2xl font-bold text-emerald-400">{pool.apr.toFixed(2)}%</p>
-            <p className="text-xs text-muted-foreground mt-1">Based on 24h fees</p>
-          </div>
+        <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-4">
+          <StatTile
+            label="Total Value Locked"
+            value={formatCurrency(pool.tvl)}
+            sub={
+              <span className="flex items-center gap-1 text-emerald-400">
+                <TrendingUp className="h-3 w-3" />
+                +12.5% (24h)
+              </span>
+            }
+          />
+          <StatTile
+            label="24h Volume"
+            value={formatCurrency(pool.volume24h)}
+            sub={
+              <span className="flex items-center gap-1 text-emerald-400">
+                <TrendingUp className="h-3 w-3" />
+                +8.2% (24h)
+              </span>
+            }
+          />
+          <StatTile
+            label="24h Fees"
+            value={formatCurrency(pool.fees24h)}
+            sub={<>≈ {formatCurrency((pool.fees24h / pool.tvl) * 365 * 100)}% APR</>}
+          />
+          <StatTile
+            label="Current APR"
+            accent
+            value={`${pool.apr.toFixed(2)}%`}
+            sub="Based on 24h fees"
+          />
         </div>
+
+        {/* Reserves */}
+        <section className="panel mb-8">
+          <div className="border-b-2 border-border px-5 py-3">
+            <h2 className="eyebrow">Reserves</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2">
+            {(
+              [
+                [pool.tokenA, pool.reserves.formattedBalanceA],
+                [pool.tokenB, pool.reserves.formattedBalanceB],
+              ] as const
+            ).map(([token, amount], i) => (
+              <div
+                key={token.mint.toString()}
+                className={`flex items-center justify-between gap-4 p-5 ${i > 0 ? "border-t-2 border-border md:border-l-2 md:border-t-0" : ""}`}
+              >
+                <span className="font-bold text-foreground">{token.symbol}</span>
+                <span className="num truncate text-2xl font-bold text-foreground">
+                  {formatNumber(amount)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
 
         {/* Will figure this part out after integrating addliquidty function */}
         {/* My Position (if exists) */}
@@ -171,50 +186,36 @@ export default function PoolDetails() {
           </div>
         )} */}
 
-Pool Information
-        <div className="glass rounded-2xl p-6">
-          <h2 className="text-lg font-semibold text-foreground mb-4">Pool Information</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="flex items-center justify-between py-2 border-b border-border/30">
-              <span className="text-muted-foreground">Pool Address</span>
-              <div className="flex items-center gap-2">
-                <span className="text-foreground font-mono text-sm">0x1234...5678</span>
-                <button className="text-primary hover:text-primary/80">
-                  <ExternalLink className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between py-2 border-b border-border/30">
-              <span className="text-muted-foreground">Fee Tier</span>
-              <span className="text-foreground font-medium">0.3%</span>
-            </div>
-
-            <div className="flex items-center justify-between py-2 border-b border-border/30">
-              <span className="text-muted-foreground">{pool.tokenA.symbol} Price</span>
-              <span className="text-foreground font-medium">${formatNumber(pool.reserves.balanceA)}</span>
-            </div>
-
-            <div className="flex items-center justify-between py-2 border-b border-border/30">
-              <span className="text-muted-foreground">{pool.tokenB.symbol} Price</span>
-              <span className="text-foreground font-medium">${formatNumber(pool.reserves.balanceB)}</span>
-            </div>
-
-            <div className="flex items-center justify-between py-2">
-              <span className="text-muted-foreground">Total Transactions</span>
-              <span className="text-foreground font-medium">1,234,567</span>
-            </div>
-
-            <div className="flex items-center justify-between py-2">
-              <span className="text-muted-foreground">Created</span>
-              <span className="text-foreground font-medium">365 days ago</span>
-            </div>
+        {/* Pool Information */}
+        <section className="panel mb-8">
+          <div className="border-b-2 border-border px-5 py-3">
+            <h2 className="eyebrow">Pool Information</h2>
           </div>
-        </div>
+          <div className="grid grid-cols-1 gap-x-10 px-5 py-3 md:grid-cols-2">
+            <StatRow label="Pool Address">
+              <span className="inline-flex items-center gap-2">
+                0x1234...5678
+                <button className="text-primary hover:text-primary/80" aria-label="Open in explorer">
+                  <ExternalLink className="h-4 w-4" />
+                </button>
+              </span>
+            </StatRow>
+            <StatRow label="Fee Tier">0.3%</StatRow>
+            <StatRow label={`${pool.tokenA.symbol} Price`}>
+              ${formatNumber(pool.reserves.balanceA)}
+            </StatRow>
+            <StatRow label={`${pool.tokenB.symbol} Price`}>
+              ${formatNumber(pool.reserves.balanceB)}
+            </StatRow>
+            <StatRow label="Total Transactions">1,234,567</StatRow>
+            <StatRow label="Created">365 days ago</StatRow>
+          </div>
+        </section>
 
-        
         <PoolCharts />
       </div>
+
+      <Footer />
     </main>
   )
 }

@@ -8,8 +8,9 @@ import { PublicKey } from "@solana/web3.js";
 import { EnswapAmm } from "@/idlTypes/enswapType";
 import idl from "@/idl/enswap.json";
 import { getMint } from "@solana/spl-token";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { explorerTxUrl } from "./shared";
 
 interface withdrawLiquidityProp {
   min_amount_a: number;
@@ -23,6 +24,7 @@ export const useWithdrawLiquidity = () => {
   const wallet = useAnchorWallet();
   const { connection } = useConnection();
   const { publicKey } = useWallet();
+  const queryClient = useQueryClient();
 
   const withdrawLiquidity = async ({
     min_amount_a,
@@ -96,15 +98,15 @@ export const useWithdrawLiquidity = () => {
   const { mutateAsync: withdrawNewLiquidity, isPending } = useMutation({
     mutationFn: withdrawLiquidity,
     onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["pools"] });
+      queryClient.invalidateQueries({ queryKey: ["pool"] });
+      queryClient.invalidateQueries({ queryKey: ["userPositions"] });
+      queryClient.invalidateQueries({ queryKey: ["tokenBalances"] });
       toast.success("Funds Withdrawn Successfully!", {
         description: `Transaction: ${data}`,
         action: {
           label: "View on Explorer",
-          onClick: () =>
-            window.open(
-              `https://explorer.solana.com/tx/${data}?cluster=devnet`,
-              "_blank"
-            ),
+          onClick: () => window.open(explorerTxUrl(data), "_blank"),
         },
       });
     },
