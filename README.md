@@ -2,7 +2,7 @@
 
 A decentralized exchange (AMM) on **Solana devnet**. Swap tokens, create liquidity pools, and earn fees by providing liquidity, all directly against an on-chain Anchor program.
 
-This repo is the web frontend. The smart contract lives here: **[EnSwapp smart contract](https://github.com/Saiyan619/enswap-amm)**
+This repo is the web frontend. The smart contract lives here: **https://github.com/Saiyan619/enswap-amm**
 
 <img width="1920" height="1501" alt="image" src="https://github.com/user-attachments/assets/aacb10dd-6e9e-4f0d-999b-560922a38206" />
 
